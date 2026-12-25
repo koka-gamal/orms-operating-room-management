@@ -1,7 +1,9 @@
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
+    CHAR,
     Date,
     DateTime,
     ForeignKey,
@@ -171,6 +173,24 @@ class Appointment(Base):
     cancellation_reason: Mapped[str | None] = mapped_column(String(300))
 
 
+class TreatmentRelationship(Base):
+    __tablename__ = "treatment_relationship"
+    __table_args__ = (
+        CheckConstraint("end_date IS NULL OR end_date >= start_date", name="ck_treatment_dates"),
+        CheckConstraint("weekly_hours >= 0 AND weekly_hours <= 168", name="ck_treatment_hours"),
+        CheckConstraint("status IN ('active','ended')", name="ck_treatment_status"),
+        UniqueConstraint("patient_id", "doctor_id", "start_date", name="uq_treatment_patient_doctor_start"),
+    )
+
+    treatment_relationship_id: Mapped[int] = mapped_column(ID, primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ID, ForeignKey("patient.patient_id", name="fk_treatment_patient"), nullable=False)
+    doctor_id: Mapped[int] = mapped_column(ID, ForeignKey("doctor.doctor_id", name="fk_treatment_doctor"), nullable=False)
+    start_date: Mapped[date] = mapped_column(Date, nullable=False)
+    end_date: Mapped[date | None] = mapped_column(Date)
+    weekly_hours: Mapped[Decimal] = mapped_column(Numeric(5, 2), default=Decimal("0"), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="active", nullable=False)
+
+
 class Medication(Base):
     __tablename__ = "medication"
 
@@ -213,14 +233,15 @@ class Payment(Base):
     __tablename__ = "payment"
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_payment_amount"),
+        CheckConstraint("(appointment_id IS NULL) <> (operation_id IS NULL)", name="ck_payment_one_target"),
         CheckConstraint("status IN ('pending','paid','failed','refunded','partially_refunded')", name="ck_payment_status"),
     )
 
     payment_id: Mapped[int] = mapped_column(ID, primary_key=True)
     appointment_id: Mapped[int | None] = mapped_column(ID, ForeignKey("appointment.appointment_id", name="fk_payment_appointment"))
     operation_id: Mapped[int | None] = mapped_column(ID, ForeignKey("operation.operation_id", name="fk_payment_operation"))
-    amount: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), default="USD", nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(CHAR(3), default="USD", nullable=False)
     payment_date: Mapped[datetime | None] = mapped_column(DateTime)
     status: Mapped[str] = mapped_column(String(24), default="pending", nullable=False)
     method_label: Mapped[str | None] = mapped_column(String(40))
@@ -237,7 +258,7 @@ class Refund(Base):
     refund_id: Mapped[int] = mapped_column(ID, primary_key=True)
     payment_id: Mapped[int] = mapped_column(ID, ForeignKey("payment.payment_id", name="fk_refund_payment"), nullable=False)
     request_date: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
-    amount: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="requested", nullable=False)
     reason: Mapped[str | None] = mapped_column(String(300))
     handled_by_user_id: Mapped[int | None] = mapped_column(ID, ForeignKey("user_account.user_id", name="fk_refund_handler"))

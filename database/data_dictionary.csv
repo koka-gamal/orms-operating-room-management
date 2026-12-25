@@ -1,0 +1,128 @@
+table,column,mysql_type,nullable,key_or_rule,meaning
+user_account,user_id,BIGINT UNSIGNED,NO,PK auto increment,Internal account identifier
+user_account,email,VARCHAR(254),NO,UNIQUE,Login email normalized by the app
+user_account,password_hash,VARCHAR(255),NO,,Argon2 password hash only
+user_account,role,VARCHAR(20),NO,CHECK,admin doctor nurse staff or patient
+user_account,status,VARCHAR(20),NO,CHECK,active or disabled account
+user_account,full_name,VARCHAR(160),NO,,Display name
+user_account,created_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Account creation time
+department,department_id,BIGINT UNSIGNED,NO,PK auto increment,Internal department identifier
+department,name,VARCHAR(120),NO,UNIQUE,Department name
+department,code,VARCHAR(32),NO,UNIQUE,Short department code
+department,chair_doctor_id,BIGINT UNSIGNED,YES,FK doctor,Doctor chairing the department
+department,management_start_date,DATE,YES,,Start date of current department management
+department,status,VARCHAR(24),NO,,Department lifecycle status
+patient,patient_id,BIGINT UNSIGNED,NO,PK auto increment,Internal patient identifier
+patient,user_id,BIGINT UNSIGNED,YES,UNIQUE FK user_account,Optional patient login account
+patient,patient_number,VARCHAR(40),NO,UNIQUE,Hospital patient number
+patient,ssn,VARCHAR(32),YES,UNIQUE,Sensitive synthetic SSN if used
+patient,name,VARCHAR(160),NO,,Patient display name
+patient,sex,VARCHAR(24),YES,,Patient sex value
+patient,birth_date,DATE,YES,,Patient date of birth
+patient,phone,VARCHAR(40),YES,,Patient phone number
+patient,email,VARCHAR(254),YES,,Patient contact email
+patient,address,VARCHAR(300),YES,,Patient contact address
+patient,medical_history,TEXT,YES,,Synthetic medical history text
+patient,status,VARCHAR(24),NO,,Patient profile status
+doctor,doctor_id,BIGINT UNSIGNED,NO,PK auto increment,Internal doctor identifier
+doctor,user_id,BIGINT UNSIGNED,NO,UNIQUE FK user_account,Doctor login account
+doctor,name,VARCHAR(160),NO,,Doctor display name
+doctor,sex,VARCHAR(24),YES,,Doctor sex value
+doctor,birth_date,DATE,YES,,Doctor date of birth
+doctor,ssn,VARCHAR(32),YES,UNIQUE,Sensitive synthetic SSN if used
+doctor,specialty,VARCHAR(120),NO,,Scientific specialty
+doctor,degree,VARCHAR(120),YES,,Professional degree
+doctor,department_id,BIGINT UNSIGNED,YES,FK department,Department membership
+doctor,start_date,DATE,YES,,Department/employment start date
+doctor,status,VARCHAR(24),NO,,Doctor profile status
+department_location,department_id,BIGINT UNSIGNED,NO,PK part and FK department,Parent department
+department_location,location_no,BIGINT UNSIGNED,NO,PK part,Location sequence within department
+department_location,location_name,VARCHAR(120),NO,,Human-readable location name
+department_location,address,VARCHAR(250),YES,,Optional building/address detail
+department_location,is_active,TINYINT(1),NO,DEFAULT 1,Whether location is active
+room,room_id,BIGINT UNSIGNED,NO,PK auto increment,Internal room identifier
+room,department_id,BIGINT UNSIGNED,NO,Composite FK department_location,Owning department
+room,location_no,BIGINT UNSIGNED,NO,Composite FK department_location,Owning location number
+room,room_number,VARCHAR(32),NO,UNIQUE with department/location,Room label
+room,suitability,VARCHAR(80),NO,,Procedure type/capability
+room,status,VARCHAR(24),NO,CHECK,available maintenance or unavailable
+room,notes,VARCHAR(300),YES,,Room notes
+operation,operation_id,BIGINT UNSIGNED,NO,PK auto increment,Internal operation identifier
+operation,patient_id,BIGINT UNSIGNED,NO,FK patient,Patient receiving the operation
+operation,lead_doctor_id,BIGINT UNSIGNED,NO,FK doctor,Lead doctor
+operation,procedure_name,VARCHAR(180),NO,,Procedure description
+operation,planned_start,DATETIME,NO,CHECK end after start,Planned operation start
+operation,planned_end,DATETIME,NO,CHECK end after start,Planned operation end
+operation,status,VARCHAR(24),NO,CHECK,planned in_progress completed or cancelled
+operation,notes,TEXT,YES,,Optional operation notes
+operation,created_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Record creation time
+operation_team,operation_id,BIGINT UNSIGNED,NO,Composite PK and FK operation,Operation assignment
+operation_team,doctor_id,BIGINT UNSIGNED,NO,Composite PK and FK doctor,Assigned doctor
+operation_team,team_role,VARCHAR(80),NO,CHECK,Role for this doctor on the operation
+operation_team,assigned_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Assignment time
+room_reservation,reservation_id,BIGINT UNSIGNED,NO,PK auto increment,Internal reservation identifier
+room_reservation,room_id,BIGINT UNSIGNED,NO,FK room,Reserved operating room
+room_reservation,operation_id,BIGINT UNSIGNED,NO,UNIQUE FK operation,Operation with this reservation
+room_reservation,start_time,DATETIME,NO,CHECK end after start,Reserved interval start
+room_reservation,end_time,DATETIME,NO,CHECK end after start,Reserved interval end
+room_reservation,status,VARCHAR(24),NO,CHECK,reserved confirmed cancelled or completed
+room_reservation,created_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Reservation creation time
+appointment,appointment_id,BIGINT UNSIGNED,NO,PK auto increment,Internal appointment identifier
+appointment,patient_id,BIGINT UNSIGNED,NO,FK patient,Booked patient
+appointment,doctor_id,BIGINT UNSIGNED,NO,FK doctor,Booked doctor
+appointment,date_time,DATETIME,NO,,Appointment time
+appointment,booked_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Booking time
+appointment,status,VARCHAR(24),NO,CHECK,scheduled completed cancelled or no_show
+appointment,cancelled_at,DATETIME,YES,,Cancellation timestamp
+appointment,cancellation_reason,VARCHAR(300),YES,,Cancellation explanation
+treatment_relationship,treatment_relationship_id,BIGINT UNSIGNED,NO,PK auto increment,Treatment relationship identifier
+treatment_relationship,patient_id,BIGINT UNSIGNED,NO,FK patient,Patient in relationship
+treatment_relationship,doctor_id,BIGINT UNSIGNED,NO,FK doctor,Doctor in relationship
+treatment_relationship,start_date,DATE,NO,CHECK end date constraint,Relationship start
+treatment_relationship,end_date,DATE,YES,CHECK end date constraint,Optional relationship end
+treatment_relationship,weekly_hours,DECIMAL(5,2),NO,CHECK 0 to 168,Weekly doctor time for the patient
+treatment_relationship,status,VARCHAR(24),NO,CHECK,active or ended
+medication,medication_id,BIGINT UNSIGNED,NO,PK auto increment,Medication identifier
+medication,name,VARCHAR(160),NO,UNIQUE,Medication name
+medication,description,VARCHAR(300),YES,,Medication description
+medication,strength,VARCHAR(80),YES,,Medication strength/form
+medication,is_active,TINYINT(1),NO,DEFAULT 1,Whether medication may be prescribed
+prescription,prescription_id,BIGINT UNSIGNED,NO,PK auto increment,Prescription identifier
+prescription,doctor_id,BIGINT UNSIGNED,NO,FK doctor,Prescribing doctor
+prescription,patient_id,BIGINT UNSIGNED,NO,FK patient,Patient receiving prescription
+prescription,prescription_date,DATE,NO,DEFAULT current date,Prescription date
+prescription,status,VARCHAR(24),NO,,Prescription lifecycle status
+prescription,notes,TEXT,YES,,Optional prescription notes
+prescription_item,prescription_item_id,BIGINT UNSIGNED,NO,PK auto increment,Prescription medication row
+prescription_item,prescription_id,BIGINT UNSIGNED,NO,FK prescription,Parent prescription
+prescription_item,medication_id,BIGINT UNSIGNED,NO,FK medication,Prescribed medication
+prescription_item,dose,VARCHAR(80),NO,,Dose and unit description
+prescription_item,frequency_per_day,INT,NO,CHECK greater than zero,Doses per day
+prescription_item,start_date,DATE,NO,CHECK date range,Medication start
+prescription_item,end_date,DATE,YES,CHECK date range,Optional medication end
+prescription_item,instructions,VARCHAR(300),YES,,Usage instructions
+payment,payment_id,BIGINT UNSIGNED,NO,PK auto increment,Payment identifier
+payment,appointment_id,BIGINT UNSIGNED,YES,FK appointment and one-target CHECK,Appointment billing target
+payment,operation_id,BIGINT UNSIGNED,YES,FK operation and one-target CHECK,Operation billing target
+payment,amount,DECIMAL(10,2),NO,CHECK greater than zero,Simulated paid amount
+payment,currency,CHAR(3),NO,DEFAULT USD,Currency code
+payment,payment_date,DATETIME,YES,,Payment time
+payment,status,VARCHAR(24),NO,CHECK,Payment status
+payment,method_label,VARCHAR(40),YES,,Simulated payment method label only
+payment,created_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Payment record creation time
+refund,refund_id,BIGINT UNSIGNED,NO,PK auto increment,Refund request identifier
+refund,payment_id,BIGINT UNSIGNED,NO,FK payment,Payment to refund
+refund,request_date,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Refund request time
+refund,amount,DECIMAL(10,2),NO,CHECK greater than zero,Requested refund amount
+refund,status,VARCHAR(24),NO,CHECK,requested approved rejected or completed
+refund,reason,VARCHAR(300),YES,,Refund reason
+refund,handled_by_user_id,BIGINT UNSIGNED,YES,FK user_account,Account handling refund
+refund,completed_at,DATETIME,YES,,Refund completion time
+contact_request,request_id,BIGINT UNSIGNED,NO,PK auto increment,Contact request identifier
+contact_request,name,VARCHAR(160),NO,,Sender name
+contact_request,email,VARCHAR(254),NO,,Sender email
+contact_request,phone,VARCHAR(40),YES,,Sender phone
+contact_request,subject,VARCHAR(180),NO,,Request subject
+contact_request,message,TEXT,NO,,Request message
+contact_request,status,VARCHAR(24),NO,DEFAULT new,Request workflow status
+contact_request,submitted_at,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Submission time

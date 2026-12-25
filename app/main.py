@@ -5,7 +5,7 @@ from decimal import Decimal
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import func, literal_column, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.templating import Jinja2Templates
@@ -657,45 +657,31 @@ def reports_page(
     user: UserAccount = Depends(require_roles("admin", "nurse", "staff")),
     db: Session = Depends(get_db),
 ):
-    upcoming = db.execute(
-        select(Operation, Patient, Doctor, Room)
-        .join(Patient, Patient.patient_id == Operation.patient_id)
-        .join(Doctor, Doctor.doctor_id == Operation.lead_doctor_id)
-        .outerjoin(RoomReservation, RoomReservation.operation_id == Operation.operation_id)
-        .outerjoin(Room, Room.room_id == RoomReservation.room_id)
-        .where(Operation.planned_start >= datetime.now(), Operation.status != "cancelled")
-        .order_by(Operation.planned_start)
-    ).all()
-    workload = db.execute(
-        select(Doctor.name, func.count(Appointment.appointment_id))
-        .outerjoin(Appointment, Appointment.doctor_id == Doctor.doctor_id)
-        .group_by(Doctor.doctor_id, Doctor.name)
-        .order_by(Doctor.name)
-    ).all()
-    payment_summary = db.execute(
-        select(Payment.status, func.count(Payment.payment_id), func.coalesce(func.sum(Payment.amount), 0))
-        .group_by(Payment.status)
-        .order_by(Payment.status)
-    ).all()
-    appointment_summary = db.execute(
-        select(Appointment.status, func.count(Appointment.appointment_id))
-        .group_by(Appointment.status)
-        .order_by(Appointment.status)
-    ).all()
-    room_usage = db.execute(
-        select(
-            Room.room_number,
-            func.count(RoomReservation.reservation_id),
-            func.coalesce(
-                func.sum(func.timestampdiff(literal_column("MINUTE"), RoomReservation.start_time, RoomReservation.end_time)),
-                0,
-            ),
-        )
-        .join(RoomReservation, RoomReservation.room_id == Room.room_id)
-        .where(RoomReservation.status.in_(["reserved", "confirmed", "completed"]))
-        .group_by(Room.room_id, Room.room_number)
-        .order_by(Room.room_number)
-    ).all()
+    upcoming = db.execute(text("""
+        SELECT operation_id, procedure_name, planned_start, planned_end,
+               patient_number, patient_name, lead_doctor_name, room_number, reservation_status
+        FROM v_upcoming_operations ORDER BY planned_start
+    """)).all()
+    workload = db.execute(text("""
+        SELECT doctor_name, scheduled_appointments, completed_appointments,
+               cancelled_appointments, relationship_weekly_hours
+        FROM v_doctor_workload ORDER BY doctor_name
+    """)).all()
+    payment_summary = db.execute(text("""
+        SELECT payment_status, currency, COUNT(*) AS payment_count,
+               SUM(amount) AS gross_amount, SUM(completed_refund_amount) AS refunds,
+               SUM(remaining_amount) AS balance
+        FROM v_payment_summary GROUP BY payment_status, currency
+        ORDER BY payment_status, currency
+    """)).all()
+    appointment_summary = db.execute(text("""
+        SELECT appointment_status, COUNT(*) AS appointment_count
+        FROM v_appointment_schedule GROUP BY appointment_status ORDER BY appointment_status
+    """)).all()
+    room_usage = db.execute(text("""
+        SELECT reservation_date, room_number, reservation_count, reserved_minutes
+        FROM v_room_utilization_daily ORDER BY reservation_date DESC, room_number
+    """)).all()
     return page(request, "reports.html", user, upcoming=upcoming, workload=workload, payment_summary=payment_summary, appointment_summary=appointment_summary, room_usage=room_usage)
 
 
