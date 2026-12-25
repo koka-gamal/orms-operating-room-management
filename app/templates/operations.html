@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Scheduling</div><h2 class="page-title">Operations & room reservations</h2></div></div></div>
+{% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+<div class="row row-cards">
+  <div class="col-lg-4"><form class="card" method="post" action="/operations"><div class="card-header"><h3 class="card-title">Schedule an operation</h3></div><div class="card-body">
+    <label class="form-label">Procedure</label><input class="form-control mb-3" name="procedure_name" maxlength="180" required>
+    <label class="form-label">Patient</label><select class="form-select mb-3" name="patient_id" required>{% for patient in patients %}<option value="{{ patient.patient_id }}">{{ patient.name }} ({{ patient.patient_number }})</option>{% endfor %}</select>
+    <label class="form-label">Lead doctor</label><select class="form-select mb-3" name="lead_doctor_id" required>{% for doctor in doctors %}<option value="{{ doctor.doctor_id }}">{{ doctor.name }} · {{ doctor.specialty }}</option>{% endfor %}</select>
+    <label class="form-label">Room</label><select class="form-select mb-3" name="room_id" required>{% for room in rooms %}<option value="{{ room.room_id }}">{{ room.room_number }} · {{ room.suitability }}</option>{% endfor %}</select>
+    <label class="form-label">Start</label><input class="form-control mb-3" type="datetime-local" name="planned_start" required>
+    <label class="form-label">End</label><input class="form-control" type="datetime-local" name="planned_end" required>
+  </div><div class="card-footer"><button class="btn btn-primary" type="submit">Create and reserve room</button></div></form></div>
+  <div class="col-lg-8"><div class="card"><div class="card-header"><h3 class="card-title">Scheduled operations</h3></div><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Procedure</th><th>Patient</th><th>Doctor</th><th>Room</th><th>Start</th><th>Status</th></tr></thead><tbody>
+  {% for operation, patient, doctor, room, reservation in operations %}<tr><td>{{ operation.procedure_name }}</td><td>{{ patient.name }}</td><td>{{ doctor.name }}</td><td>{{ room.room_number if room else '—' }}</td><td>{{ operation.planned_start.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ operation.status }}{% if reservation and reservation.status in ['reserved', 'confirmed'] %}<form method="post" action="/operations/{{ operation.operation_id }}/cancel" class="mt-1"><button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6" class="text-secondary">No operations have been scheduled.</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+</div>
+{% endblock %}

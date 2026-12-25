@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-header"><div class="row align-items-center"><div class="col"><div class="page-pretitle">Catalog</div><h2 class="page-title">Operating rooms</h2></div></div></div>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}{% if success %}<div class="alert alert-success">{{ success }}</div>{% endif %}
+<div class="row row-cards">
+  {% if current_user.role == 'admin' %}<div class="col-lg-4"><form class="card" method="post" action="/rooms"><div class="card-header"><h3 class="card-title">Add room</h3></div><div class="card-body">
+    <label class="form-label">Department location</label><select class="form-select mb-3" id="location_choice" required>{% for location, department in locations %}<option value="{{ location.department_id }}|{{ location.location_no }}">{{ department.name }} — {{ location.location_name }} ({{ location.location_no }})</option>{% endfor %}</select>
+    <input type="hidden" name="department_id" id="department_id"><input type="hidden" name="location_no" id="location_no"><label class="form-label">Room number</label><input class="form-control mb-3" name="room_number" required maxlength="32"><label class="form-label">Suitability</label><input class="form-control" name="suitability" placeholder="General surgery" required maxlength="80">
+  </div><div class="card-footer"><button class="btn btn-primary">Add room</button></div></form></div>{% endif %}
+  <div class="{% if current_user.role == 'admin' %}col-lg-8{% else %}col-12{% endif %}"><div class="card"><div class="table-responsive"><table class="table table-vcenter card-table"><thead><tr><th>Department</th><th>Location</th><th>Room</th><th>Suitability</th><th>Status</th></tr></thead><tbody>
+  {% for room, department, location in rooms %}<tr><td>{{ department.name }}</td><td>{{ location.location_name }}</td><td>{{ room.room_number }}</td><td>{{ room.suitability }}</td><td><span class="badge bg-green-lt">{{ room.status }}</span></td></tr>{% else %}<tr><td colspan="5" class="text-secondary">No rooms yet. Add synthetic room data using the admin form or database seed script.</td></tr>{% endfor %}
+  </tbody></table></div></div></div>
+</div>
+<script>
+const locationSelect = document.querySelector('#location_choice');
+const locationNo = document.querySelector('#location_no');
+const departmentId = document.querySelector('#department_id');
+if (locationSelect && locationNo) {
+  const syncLocation = () => { const selected = locationSelect.value.split('|'); departmentId.value = selected[0] || ''; locationNo.value = selected[1] || ''; };
+  locationSelect.addEventListener('change', syncLocation); syncLocation();
+}
+</script>
+{% endblock %}

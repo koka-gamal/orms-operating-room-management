@@ -1,0 +1,5 @@
+:root { --tblr-primary: #147d82; }
+.navbar-brand { font-weight: 700; }
+.page-title { letter-spacing: -.02em; }
+.card { border-radius: .55rem; }
+.footer { padding-top: 1.5rem; }
