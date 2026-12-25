@@ -6,6 +6,57 @@ These notes follow the original team allocation in the five member PDFs. This is
 
 Build one clinic information system for the selected department, Operating Rooms, with shared patient, doctor, account, booking, and payment data.
 
+## Where the database files live
+
+All SQL deliverables are under `database/`. The three folders have different jobs:
+
+- `database/members/` defines tables and constraints with `CREATE TABLE`. These are the schema files each member owns.
+- `database/seeds/members/` adds repeatable fictional sample rows. Keep IDs and foreign keys consistent with the schema and other members’ seeds.
+- `database/reports/member_*/` holds that member’s two report queries. Some report files also create reusable MySQL views before selecting from them.
+
+`database/00_create_database.sql` creates/selects the shared `orms` schema. `database/data_dictionary.csv` documents the complete shared schema. `database/validation/run_validation.sql` contains manual integrity and scheduling checks. `scripts/init_db.py` runs the SQL files in dependency order; it is a Python runner and is shared setup infrastructure, not a member’s SQL deliverable. For individual reports, open the relevant `.sql` file in Workbench and run it after schema and seed setup. See `database/README.md` for setup order.
+
+## Member-owned SQL file map
+
+### Member 1 — patient database and admissions
+
+- `database/members/member_1_patients_admissions.sql` — creates `patient` and `admission`, including patient identifiers, contact/medical details, vital fields, admission status, and patient/department foreign keys.
+- `database/seeds/members/member_1_patients_admissions.sql` — inserts or updates the synthetic patient and its admission.
+- `database/reports/member_1_patients/01_admission_history.sql` — creates and queries a joined patient/admission/department history view.
+- `database/reports/member_1_patients/02_admitted_patients_by_date_status.sql` — groups admission records by date and status for a count summary.
+
+### Member 2 — doctors, departments, and medical management
+
+- `database/members/member_2_doctors_department.sql` — creates `department`, `doctor`, `department_location`, and `medication`; adds the circular department-chair foreign key after both department and doctor exist.
+- `database/members/member_2_treatment_prescriptions.sql` — creates `treatment_relationship`, `prescription`, and `prescription_item`, with date, hours, frequency, and relationship constraints.
+- `database/seeds/members/member_2_doctors_departments.sql` — seeds the department, demo doctor, department location, and medication.
+- `database/seeds/members/member_2_treatment_prescriptions.sql` — seeds the demo treatment assignment and prescription/item rows.
+- `database/reports/member_2_medical/01_patients_per_doctor_weekly_hours.sql` — creates `v_doctor_workload` and summarizes assigned patients and weekly hours alongside appointment counts.
+- `database/reports/member_2_medical/02_prescription_history.sql` — joins prescriptions, patients, doctors, prescription items, and medications into a readable history.
+
+### Member 3 — operating rooms and surgery scheduling
+
+- `database/members/member_3_operating_rooms_scheduling.sql` — creates `room`, `operation`, `operation_team`, and `room_reservation`, with time-range and status checks.
+- `database/seeds/members/member_3_scheduling.sql` — seeds a room, operation, team assignment, and reservation using the shared demo IDs.
+- `database/reports/member_3_scheduling/01_available_rooms_for_interval.sql` — accepts example session variables for a requested time window, creates `v_upcoming_operations` and `v_room_directory`, then lists rooms without an overlapping active reservation.
+- `database/reports/member_3_scheduling/02_operations_per_room_and_utilization.sql` — creates `v_room_utilization_daily` and reports operation/reservation counts and reserved minutes by room and date.
+
+### Member 4 — appointments and payments
+
+- `database/members/member_4_appointments_payments.sql` — creates `appointment`, `payment`, and `refund`, with payment target, amount, and status checks.
+- `database/seeds/members/member_4_appointments_payments.sql` — seeds a demo appointment and its simulated payment.
+- `database/reports/member_4_billing/01_revenue_and_refunds.sql` — creates `v_payment_summary` with paid amounts, completed refunds, and remaining balance.
+- `database/reports/member_4_billing/02_cancelled_appointments_refunds.sql` — creates `v_appointment_schedule` and lists cancelled appointments with related payment/refund state.
+
+### Member 5 — authentication/admin database work (Kareem)
+
+- `database/members/member_5_auth_admin.sql` — creates `user_account` with role/status constraints and `contact_request` for visitor messages.
+- `database/seeds/members/member_5_auth_admin.sql` — inserts the synthetic demo doctor account used by the shared seed set. It is a demo fixture, not an admin credential.
+- `database/reports/member_5_admin/01_user_accounts_by_role.sql` — creates `v_active_doctors` and counts user accounts by role/status.
+- `database/reports/member_5_admin/02_department_activity.sql` — creates `v_department_activity_summary` and summarizes linked doctors, patients, operations, and appointments by department.
+
+These paths describe SQL only. Python application code and templates remain outside this database file map and are Member 5’s separate app work.
+
 ## Member 1 — Database design and patient management
 
 **Main database tables:** `Patient`, `Admission`.
