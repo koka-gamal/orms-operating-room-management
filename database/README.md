@@ -1,6 +1,6 @@
 # Database layout
 
-The database deliverables follow the five original member assignments. MySQL is the canonical database; SQLAlchemy classes in `app/member*/models.py` map to these tables, while SQL files remain runnable in MySQL Workbench and are the source for views, seeds, and reports.
+The database deliverables follow the five original member assignments. MySQL is the canonical database. This folder contains the database schema, seed data, views, reports, validation queries, and data dictionary; application code is maintained separately.
 
 ## Setup
 
