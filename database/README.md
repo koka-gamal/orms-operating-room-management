@@ -1,51 +1,40 @@
-# MySQL database setup
+# Database layout
 
-These SQL files define the class project schema. The Python app maps to these tables through `app/models.py`.
+The database deliverables follow the five original member assignments. MySQL is the canonical database; SQLAlchemy classes in `app/member*/models.py` map to these tables, while SQL files remain runnable in MySQL Workbench and are the source for views, seeds, and reports.
 
-## Run the schema
+## Setup
 
-1. In MySQL Workbench, connect to your MySQL 8.0.16+ server.
-2. Open and run `00_create_database.sql` once as an account that can create a database. This creates/selects the `orms` schema.
-3. Copy `.env.example` to `.env` in the project root and set `DATABASE_URL` to a MySQL account that has privileges on `orms`.
-4. From the project root run:
+1. Run `00_create_database.sql` once in MySQL Workbench using an account allowed to create the schema.
+2. Set `DATABASE_URL` in the project-root `.env` to a MySQL account with access to `orms`.
+3. From the project root, apply the ordered schema, views, and synthetic sample data:
 
    ```powershell
    .\.venv\Scripts\python.exe -m scripts.init_db
    ```
 
-   This runs `01_core_and_rooms.sql`, `02_operations_and_scheduling.sql`, `03_clinical_workflows.sql`, `04_payments_and_reporting.sql`, then `seeds/seed_demo.sql`. It does not run the database-creation file because the connection URL must already point to an existing schema.
-5. Create the app administrator and start the web app using the root README.
+4. Create the first administrator and start FastAPI using the root README.
 
-All DDL uses `CREATE TABLE IF NOT EXISTS` and views use `CREATE OR REPLACE VIEW`, so rerunning setup preserves existing records. Seed rows use fixed IDs and upserts to make them repeatable. For a clean reset, remove and recreate the `orms` schema manually in Workbench, then rerun setup.
+The initializer runs the member schema and seed files in foreign-key dependency order, then loads each member’s report SQL. Re-running it is intended to be safe: tables are created if absent, views are replaced, and seed rows use repeatable IDs/upserts.
 
-## What each file provides
+## Member deliverables
 
-| File | Purpose |
-| --- | --- |
-| `00_create_database.sql` | Creates/selects the `orms` schema. |
-| `01_core_and_rooms.sql` | Accounts, patients, doctors, departments, locations, rooms, keys, and directory views. |
-| `02_operations_and_scheduling.sql` | Operations, team assignments, reservations, and scheduling views. The app serializes reservations by locking the room row before checking overlapping time ranges. |
-| `03_clinical_workflows.sql` | Appointments, treatment relationships, medications, prescriptions/items, and clinical views. |
-| `04_payments_and_reporting.sql` | Payments, refunds, contact requests, and billing/activity views. |
-| `seeds/seed_demo.sql` | Synthetic OR room, patient, doctor, operation, appointment, prescription, and payment rows. |
-| `reports/*.sql` | Six join, filtering, grouping, and aggregation reports. |
-| `validation/run_validation.sql` | Integrity checks and expected overlap/adjacent interval results. |
-| `data_dictionary.csv` | Column names, types, keys, nullability, and meaning. |
+| Member | Main schema and sample data | Reports/views |
+| --- | --- | --- |
+| 1 — Database and patients | `members/member_1_patients_admissions.sql`, `seeds/members/member_1_patients_admissions.sql` | Admission history and admitted-patient summary |
+| 2 — Doctors and medical management | `members/member_2_doctors_department.sql`, `members/member_2_treatment_prescriptions.sql`, matching seed files | Doctor workload, prescription history, `v_doctor_workload` |
+| 3 — Operating rooms and scheduling | `members/member_3_operating_rooms_scheduling.sql`, matching seed file | Room availability and utilization, `v_upcoming_operations`, `v_room_directory`, `v_room_utilization_daily` |
+| 4 — Appointments and payments | `members/member_4_appointments_payments.sql`, matching seed file | Revenue/refunds and cancelled appointments, `v_payment_summary`, `v_appointment_schedule` |
+| 5 — Authentication and admin | `members/member_5_auth_admin.sql`, matching seed file | Account and department activity, `v_active_doctors`, `v_department_activity_summary` |
 
-## Demo sign-in
+Member 5’s account tables are created first because doctor records reference user accounts. Member 2’s department and doctor tables precede Member 1 admissions and Member 2 treatment records, which reference them. Rooms and operations precede reservations; appointments precede payment/refund dependencies.
 
-The SQL seed includes the synthetic doctor account `dr.demo@example.test` with password `DemoDoctor!2026`. Create an administrator with `scripts.create_admin`; the admin can add other doctors, nurses, and staff. Change or remove the demo doctor account before using any non-demo environment.
+## Using views and report queries
 
-## View usage
+Views are saved SELECT statements in MySQL. For example, run `SELECT * FROM v_upcoming_operations;` in Workbench or query the view through SQLAlchemy. They provide reusable joins and summaries without duplicating the underlying records. Report `.sql` files contain the view definitions and example SELECT statements; the application also reads several views for its reports page.
 
-Views are stored SELECT queries in MySQL. You can run `SELECT * FROM v_upcoming_operations;` or query the report views from the app. Views do not copy patient rows into a second table. They simplify shared joins and summaries; normal updates remain on the base tables.
+## Validation and reference
 
-## Scheduling integrity
-
-MySQL does not provide a native exclusion constraint for arbitrary overlapping time ranges. Every application reservation writer must use the same transaction pattern: lock the chosen `room` row with `SELECT ... FOR UPDATE`, check active reservations using `existing.start_time < requested_end AND existing.end_time > requested_start`, then insert before committing. The room row lock makes concurrent requests for the same room serialize. The app implements this pattern in `app/main.py`.
-
-## Notes
-
-- Dates/times in this class project use the machine’s local timezone in MySQL `DATETIME` fields; the team must use the same timezone in the demo.
-- `payment` stores only a simulated method label. It must not store card numbers, security codes, or bank credentials.
-- All seed people are synthetic.
+- `validation/run_validation.sql` contains manual data integrity and scheduling checks.
+- `data_dictionary.csv` documents columns, types, keys, nullability, and meaning.
+- All sample records are synthetic. Payment data stores a simulated method label only, never card details.
+- Room reservations use a transaction that locks the selected room, checks overlapping intervals, and inserts only if the room is free. Every application path that creates a reservation must follow this pattern.

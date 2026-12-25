@@ -23,7 +23,16 @@ patient,phone,VARCHAR(40),YES,,Patient phone number
 patient,email,VARCHAR(254),YES,,Patient contact email
 patient,address,VARCHAR(300),YES,,Patient contact address
 patient,medical_history,TEXT,YES,,Synthetic medical history text
+patient,blood_pressure,VARCHAR(32),YES,,Patient blood pressure reading
+patient,heart_rate,INT,YES,,Patient heart rate reading
+patient,temperature,DECIMAL(4,1),YES,,Patient body temperature reading
 patient,status,VARCHAR(24),NO,,Patient profile status
+admission,admission_id,BIGINT UNSIGNED,NO,PK auto increment,Admission episode identifier
+admission,patient_id,BIGINT UNSIGNED,NO,FK patient,Admitted patient
+admission,department_id,BIGINT UNSIGNED,NO,FK department,Receiving department
+admission,admission_date,DATETIME,NO,DEFAULT CURRENT_TIMESTAMP,Admission date and time
+admission,discharge_date,DATETIME,YES,CHECK not before admission,Optional discharge date and time
+admission,status,VARCHAR(24),NO,CHECK,admitted discharged or cancelled
 doctor,doctor_id,BIGINT UNSIGNED,NO,PK auto increment,Internal doctor identifier
 doctor,user_id,BIGINT UNSIGNED,NO,UNIQUE FK user_account,Doctor login account
 doctor,name,VARCHAR(160),NO,,Doctor display name

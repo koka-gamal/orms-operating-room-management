@@ -9,11 +9,28 @@ from app.db import DATABASE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 SQL_FILES = [
-    ROOT / "database" / "01_core_and_rooms.sql",
-    ROOT / "database" / "02_operations_and_scheduling.sql",
-    ROOT / "database" / "03_clinical_workflows.sql",
-    ROOT / "database" / "04_payments_and_reporting.sql",
-    ROOT / "database" / "seeds" / "seed_demo.sql",
+    ROOT / "database" / "members" / "member_5_auth_admin.sql",
+    ROOT / "database" / "members" / "member_2_doctors_department.sql",
+    ROOT / "database" / "members" / "member_1_patients_admissions.sql",
+    ROOT / "database" / "members" / "member_2_treatment_prescriptions.sql",
+    ROOT / "database" / "members" / "member_3_operating_rooms_scheduling.sql",
+    ROOT / "database" / "members" / "member_4_appointments_payments.sql",
+    ROOT / "database" / "seeds" / "members" / "member_5_auth_admin.sql",
+    ROOT / "database" / "seeds" / "members" / "member_2_doctors_departments.sql",
+    ROOT / "database" / "seeds" / "members" / "member_1_patients_admissions.sql",
+    ROOT / "database" / "seeds" / "members" / "member_2_treatment_prescriptions.sql",
+    ROOT / "database" / "seeds" / "members" / "member_3_scheduling.sql",
+    ROOT / "database" / "seeds" / "members" / "member_4_appointments_payments.sql",
+    ROOT / "database" / "reports" / "member_1_patients" / "01_admission_history.sql",
+    ROOT / "database" / "reports" / "member_1_patients" / "02_admitted_patients_by_date_status.sql",
+    ROOT / "database" / "reports" / "member_2_medical" / "01_patients_per_doctor_weekly_hours.sql",
+    ROOT / "database" / "reports" / "member_2_medical" / "02_prescription_history.sql",
+    ROOT / "database" / "reports" / "member_3_scheduling" / "01_available_rooms_for_interval.sql",
+    ROOT / "database" / "reports" / "member_3_scheduling" / "02_operations_per_room_and_utilization.sql",
+    ROOT / "database" / "reports" / "member_4_billing" / "01_revenue_and_refunds.sql",
+    ROOT / "database" / "reports" / "member_4_billing" / "02_cancelled_appointments_refunds.sql",
+    ROOT / "database" / "reports" / "member_5_admin" / "01_user_accounts_by_role.sql",
+    ROOT / "database" / "reports" / "member_5_admin" / "02_department_activity.sql",
 ]
 
 

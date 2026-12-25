@@ -1,5 +1,20 @@
 USE orms;
 
+CREATE TABLE IF NOT EXISTS room (
+  room_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  department_id BIGINT UNSIGNED NOT NULL,
+  location_no BIGINT UNSIGNED NOT NULL,
+  room_number VARCHAR(32) NOT NULL,
+  suitability VARCHAR(80) NOT NULL,
+  status VARCHAR(24) NOT NULL DEFAULT 'available',
+  notes VARCHAR(300) NULL,
+  PRIMARY KEY (room_id),
+  UNIQUE KEY uq_room_location_number (department_id, location_no, room_number),
+  CONSTRAINT fk_room_location FOREIGN KEY (department_id, location_no)
+    REFERENCES department_location (department_id, location_no)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT ck_room_status CHECK (status IN ('available','maintenance','unavailable'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 CREATE TABLE IF NOT EXISTS operation (
   operation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   patient_id BIGINT UNSIGNED NOT NULL,
@@ -21,7 +36,6 @@ CREATE TABLE IF NOT EXISTS operation (
   CONSTRAINT ck_operation_time_range CHECK (planned_end > planned_start),
   CONSTRAINT ck_operation_status CHECK (status IN ('planned','in_progress','completed','cancelled'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
 CREATE TABLE IF NOT EXISTS operation_team (
   operation_id BIGINT UNSIGNED NOT NULL,
   doctor_id BIGINT UNSIGNED NOT NULL,
@@ -35,7 +49,6 @@ CREATE TABLE IF NOT EXISTS operation_team (
     ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT ck_operation_team_role CHECK (team_role <> '')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
 CREATE TABLE IF NOT EXISTS room_reservation (
   reservation_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   room_id BIGINT UNSIGNED NOT NULL,
@@ -54,24 +67,3 @@ CREATE TABLE IF NOT EXISTS room_reservation (
   CONSTRAINT ck_reservation_time_range CHECK (end_time > start_time),
   CONSTRAINT ck_reservation_status CHECK (status IN ('reserved','confirmed','cancelled','completed'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
-CREATE OR REPLACE VIEW v_upcoming_operations AS
-SELECT o.operation_id, o.procedure_name, o.planned_start, o.planned_end, o.status AS operation_status,
-       p.patient_id, p.patient_number, p.name AS patient_name,
-       d.doctor_id AS lead_doctor_id, d.name AS lead_doctor_name,
-       rr.reservation_id, rr.status AS reservation_status, r.room_id, r.room_number
-FROM operation AS o
-JOIN patient AS p ON p.patient_id = o.patient_id
-JOIN doctor AS d ON d.doctor_id = o.lead_doctor_id
-LEFT JOIN room_reservation AS rr ON rr.operation_id = o.operation_id
-LEFT JOIN room AS r ON r.room_id = rr.room_id
-WHERE o.status IN ('planned','in_progress') AND o.planned_start >= CURRENT_TIMESTAMP;
-
-CREATE OR REPLACE VIEW v_room_utilization_daily AS
-SELECT r.room_id, r.room_number, DATE(rr.start_time) AS reservation_date,
-       COUNT(*) AS reservation_count,
-       SUM(TIMESTAMPDIFF(MINUTE, rr.start_time, rr.end_time)) AS reserved_minutes
-FROM room_reservation AS rr
-JOIN room AS r ON r.room_id = rr.room_id
-WHERE rr.status IN ('reserved','confirmed','completed')
-GROUP BY r.room_id, r.room_number, DATE(rr.start_time);
