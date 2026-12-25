@@ -16,6 +16,8 @@ The database deliverables follow the five original member assignments. MySQL is 
 
 The initializer runs the member schema and seed files in foreign-key dependency order, then loads each member’s report SQL. Re-running it is intended to be safe: tables are created if absent, views are replaced, and seed rows use repeatable IDs/upserts.
 
+If upgrading a database created before patient vitals were added, run `migrations/001_add_patient_vitals.sql` once in Workbench before rerunning the initializer. `CREATE TABLE IF NOT EXISTS` does not add columns to an existing table. Do not run this migration twice; MySQL will report that the columns already exist.
+
 ## Member deliverables
 
 | Member | Main schema and sample data | Reports/views |
