@@ -29,7 +29,7 @@
           <li class="nav-item"><a class="nav-link" href="/payments"><span class="nav-link-title">Payments</span></a></li>
           <li class="nav-item"><a class="nav-link" href="/reports"><span class="nav-link-title">Reports</span></a></li>
           <li class="nav-item"><a class="nav-link" href="/people"><span class="nav-link-title">People</span></a></li>
-          {% if current_user.role == 'admin' %}<li class="nav-item"><a class="nav-link" href="/catalog"><span class="nav-link-title">Catalog setup</span></a></li>{% endif %}
+          {% if current_user is defined and current_user.role == 'admin' %}<li class="nav-item"><a class="nav-link" href="/catalog"><span class="nav-link-title">Catalog setup</span></a></li>{% endif %}
         </ul></div>
       </div>
     </div>
